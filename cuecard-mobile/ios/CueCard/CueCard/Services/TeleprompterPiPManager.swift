@@ -5,7 +5,7 @@ import SwiftUI
 #if DEBUG
 import os
 
-private let pipPerformanceLog = OSLog(subsystem: "com.thisisnsh.cuecard.ios", category: .pointsOfInterest)
+private let pipPerformanceLog = OSLog(subsystem: "com.cuecard.personal.zh", category: .pointsOfInterest)
 #endif
 
 /// The app and PiP read this same snapshot. Neither presentation owns a clock.

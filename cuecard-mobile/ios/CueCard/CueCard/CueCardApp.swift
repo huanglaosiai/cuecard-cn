@@ -33,20 +33,23 @@ struct CueCardApp: App {
 }
 
 class AppDelegate: NSObject, UIApplicationDelegate {
+    static private(set) var telemetryEnabled = false
+
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        FirebaseApp.configure()
-
-        // Configure Crashlytics
-        Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
-
-        // The language the app is showing, which can differ from the phone's.
-        // One event per language, so the Events report counts each one's users
-        // as it is. Event names can't hold a hyphen, so pt-BR becomes pt_br.
-        let language = (Bundle.main.preferredLocalizations.first ?? "en").lowercased().replacingOccurrences(of: "-", with: "_")
-        Analytics.logEvent("app_language_\(language)", parameters: nil)
-
-        Analytics.logEvent(AnalyticsEventAppOpen, parameters: nil)
+        // The personal build intentionally runs without the upstream Firebase
+        // configuration. Core app features are local and do not require
+        // analytics or crash reporting, so telemetry stays disabled unless a
+        // private configuration is supplied later.
+        if let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
+           let options = FirebaseOptions(contentsOfFile: path) {
+            FirebaseApp.configure(options: options)
+            Self.telemetryEnabled = true
+            Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
+            let language = (Bundle.main.preferredLocalizations.first ?? "en").lowercased().replacingOccurrences(of: "-", with: "_")
+            Analytics.logEvent("app_language_\(language)", parameters: nil)
+            Analytics.logEvent(AnalyticsEventAppOpen, parameters: nil)
+        }
 
         // At launch, so a command from the watch that launched the app in the
         // background is heard.
@@ -62,6 +65,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 // MARK: - Analytics Helper
 struct AnalyticsEvents {
     static func logButtonClick(_ buttonName: String, screen: String, parameters: [String: Any]? = nil) {
+        guard AppDelegate.telemetryEnabled else { return }
         var params: [String: Any] = [
             "button_name": buttonName,
             "screen_name": screen

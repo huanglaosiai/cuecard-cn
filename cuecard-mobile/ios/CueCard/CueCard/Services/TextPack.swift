@@ -37,7 +37,7 @@ enum TextPack {
             "version": 2,
             "type": "net.daringfireball.markdown",
             "transient": false,
-            "creatorIdentifier": Bundle.main.bundleIdentifier ?? "com.thisisnsh.cuecard.ios"
+            "creatorIdentifier": Bundle.main.bundleIdentifier ?? "com.cuecard.personal.zh"
         ]
 
         // An image that's missing keeps its tag, so it's at least still marked.

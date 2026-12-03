@@ -7,7 +7,7 @@ import WidgetKit
 @available(iOS 18.0, *)
 struct TeleprompterPlayPauseControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.thisisnsh.cuecard.ios.control.playPause") {
+        StaticControlConfiguration(kind: "com.cuecard.personal.zh.control.playPause") {
             ControlWidgetButton(action: ToggleTeleprompterPlaybackIntent()) {
                 Label("Play or Pause", systemImage: "playpause.fill")
             }

@@ -1,216 +1,258 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "CFBundleDisplayName" : {
-      "comment" : "Bundle display name",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "CueCard"
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Bundle display name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "CueCard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提示卡"
           }
         }
       }
     },
-    "CFBundleName" : {
-      "comment" : "Bundle name",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "CueCard"
+    "CFBundleName": {
+      "comment": "Bundle name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "CueCard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提示卡"
           }
         }
       }
     },
-    "NSCameraUsageDescription" : {
-      "comment" : "Privacy - Camera Usage Description",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "CueCard uses your camera to record videos while you read your script or cards."
+    "NSCameraUsageDescription": {
+      "comment": "Privacy - Camera Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "CueCard uses your camera to record videos while you read your script or cards."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard usa la cámara para grabar vídeos mientras lees tu guion o tus tarjetas."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard usa la cámara para grabar vídeos mientras lees tu guion o tus tarjetas."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard utilise l'appareil photo pour filmer des vidéos pendant que vous lisez votre script ou vos fiches."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard utilise l'appareil photo pour filmer des vidéos pendant que vous lisez votre script ou vos fiches."
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O CueCard usa a câmera para gravar vídeos enquanto você lê seu roteiro ou seus cartões."
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O CueCard usa a câmera para gravar vídeos enquanto você lê seu roteiro ou seus cartões."
           }
         },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard использует камеру, чтобы записывать видео, пока вы читаете сценарий или карточки."
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard использует камеру, чтобы записывать видео, пока вы читаете сценарий или карточки."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当您阅读脚本或卡片时，CueCard 使用您的相机录制视频。"
           }
         }
       }
     },
-    "NSMicrophoneUsageDescription" : {
-      "comment" : "Privacy - Microphone Usage Description",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "CueCard uses your microphone to record audio with your videos, and to follow your voice through your script."
+    "NSMicrophoneUsageDescription": {
+      "comment": "Privacy - Microphone Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "CueCard uses your microphone to record audio with your videos, and to follow your voice through your script."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard usa el micrófono para grabar el audio de tus vídeos y para seguir tu voz a lo largo del guion."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard usa el micrófono para grabar el audio de tus vídeos y para seguir tu voz a lo largo del guion."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard utilise le micro pour enregistrer le son de vos vidéos et pour suivre votre voix dans votre script."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard utilise le micro pour enregistrer le son de vos vidéos et pour suivre votre voix dans votre script."
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O CueCard usa o microfone para gravar o áudio dos seus vídeos e para acompanhar sua voz ao longo do roteiro."
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O CueCard usa o microfone para gravar o áudio dos seus vídeos e para acompanhar sua voz ao longo do roteiro."
           }
         },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard использует микрофон, чтобы записывать звук для ваших видео и следовать за вашим голосом по сценарию."
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard использует микрофон, чтобы записывать звук для ваших видео и следовать за вашим голосом по сценарию."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard 使用您的麦克风录制视频中的音频，并在脚本中跟随您的声音。"
           }
         }
       }
     },
-    "NSPhotoLibraryAddUsageDescription" : {
-      "comment" : "Privacy - Photo Library Additions Usage Description",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "CueCard saves the videos you record to your photo library."
+    "NSPhotoLibraryAddUsageDescription": {
+      "comment": "Privacy - Photo Library Additions Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "CueCard saves the videos you record to your photo library."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard guarda en tu fototeca los vídeos que grabas."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard guarda en tu fototeca los vídeos que grabas."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard enregistre dans votre photothèque les vidéos que vous filmez."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard enregistre dans votre photothèque les vidéos que vous filmez."
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O CueCard salva na sua fototeca os vídeos que você grava."
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O CueCard salva na sua fototeca os vídeos que você grava."
           }
         },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard сохраняет записанные вами видео в медиатеку."
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard сохраняет записанные вами видео в медиатеку."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard 将您录制的视频保存到照片库中。"
           }
         }
       }
     },
-    "NSPhotoLibraryUsageDescription" : {
-      "comment" : "Why CueCard asks to see the photo library",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "CueCard finds the videos you record while the teleprompter is open, so each take stays with its script."
+    "NSPhotoLibraryUsageDescription": {
+      "comment": "Why CueCard asks to see the photo library",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "CueCard finds the videos you record while the teleprompter is open, so each take stays with its script."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard encuentra los vídeos que grabas con el teleprompter abierto para que cada toma quede con su guion."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard encuentra los vídeos que grabas con el teleprompter abierto para que cada toma quede con su guion."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard retrouve les vidéos que vous filmez pendant que le prompteur est ouvert, pour que chaque prise reste avec son script."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard retrouve les vidéos que vous filmez pendant que le prompteur est ouvert, pour que chaque prise reste avec son script."
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O CueCard encontra os vídeos que você grava com o teleprompter aberto, para que cada take fique com o seu roteiro."
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O CueCard encontra os vídeos que você grava com o teleprompter aberto, para que cada take fique com o seu roteiro."
           }
         },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard находит видео, которые вы записываете при открытом телесуфлёре, чтобы каждый дубль оставался со своим сценарием."
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard находит видео, которые вы записываете при открытом телесуфлёре, чтобы каждый дубль оставался со своим сценарием."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard 会在提词器打开时查找您录制的视频，因此每个镜头都会保留其脚本。"
           }
         }
       }
     },
-    "NSSpeechRecognitionUsageDescription" : {
-      "comment" : "Privacy - Speech Recognition Usage Description",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "CueCard recognizes your speech on this iPhone to keep your script in step with your voice."
+    "NSSpeechRecognitionUsageDescription": {
+      "comment": "Privacy - Speech Recognition Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "CueCard recognizes your speech on this iPhone to keep your script in step with your voice."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard reconoce tu voz en este iPhone para que el guion avance a tu ritmo."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard reconoce tu voz en este iPhone para que el guion avance a tu ritmo."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard utilise la reconnaissance vocale sur cet iPhone pour faire avancer votre script au rythme de votre voix."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard utilise la reconnaissance vocale sur cet iPhone pour faire avancer votre script au rythme de votre voix."
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O CueCard reconhece sua fala neste iPhone para que o roteiro acompanhe sua voz."
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O CueCard reconhece sua fala neste iPhone para que o roteiro acompanhe sua voz."
           }
         },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CueCard распознаёт вашу речь на этом iPhone, чтобы сценарий следовал за вашим голосом."
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard распознаёт вашу речь на этом iPhone, чтобы сценарий следовал за вашим голосом."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CueCard 可以识别您在此 iPhone 上的语音，使您的脚本与您的声音保持一致。"
           }
         }
       }
     },
-    "TextBundle" : {
-      "shouldTranslate" : false
+    "TextBundle": {
+      "shouldTranslate": false
     },
-    "TextPack" : {
-      "shouldTranslate" : false
+    "TextPack": {
+      "shouldTranslate": false
     }
   },
-  "version" : "1.1"
+  "version": "1.1"
 }

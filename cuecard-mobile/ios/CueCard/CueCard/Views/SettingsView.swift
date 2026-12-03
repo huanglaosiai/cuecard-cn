@@ -228,7 +228,9 @@ struct SettingsView: View {
             Section {
                 Button(role: .destructive) {
                     AnalyticsEvents.logButtonClick("test_crash", screen: Self.screen)
-                    Crashlytics.crashlytics().log("Manually triggered test crash")
+                    if AppDelegate.telemetryEnabled {
+                        Crashlytics.crashlytics().log("Manually triggered test crash")
+                    }
                     fatalError("Crashlytics test crash")
                 } label: {
                     Text("Trigger Test Crash")
