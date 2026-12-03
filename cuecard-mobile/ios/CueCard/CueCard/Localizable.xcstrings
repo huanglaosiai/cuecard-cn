@@ -2116,11 +2116,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "%lld 注释"
                 }
               },
               "other": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "%lld 注释"
                 }
               }
@@ -2310,11 +2312,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "%lld 采取"
                 }
               },
               "other": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "%lld 需要"
                 }
               }
@@ -2434,11 +2438,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "%lld 版本"
                 }
               },
               "other": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "%lld 版本"
                 }
               }
@@ -2565,11 +2571,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "⋯ %lld 不变行"
                 }
               },
               "other": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "⋯ %lld 未更改的行"
                 }
               }
