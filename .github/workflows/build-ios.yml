@@ -38,7 +38,7 @@ jobs:
             -project CueCard.xcodeproj \
             -scheme CueCard \
             -configuration Release \
-            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath "$GITHUB_WORKSPACE/build/ios-derived-data" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
