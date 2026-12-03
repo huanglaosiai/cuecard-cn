@@ -1887,11 +1887,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "%lld 卡"
                 }
               },
               "other": {
                 "stringUnit": {
+                  "state": "translated",
                   "value": "%lld 卡"
                 }
               }
