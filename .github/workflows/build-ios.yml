@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - personal-zh
       - main
     paths:
       - 'cuecard-mobile/ios/**'
