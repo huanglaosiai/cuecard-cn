@@ -25384,6 +25384,66 @@
           }
         }
       }
+    },
+    "Floating Window Reading Position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "悬浮窗口跟读位置"
+          }
+        }
+      }
+    },
+    "Where the spoken line sits in the floating window.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整悬浮窗口里正在朗读文字的位置。"
+          }
+        }
+      }
+    },
+    "Original (Voice Follow)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原默认（语音跟读）"
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "靠上"
+          }
+        }
+      }
+    },
+    "Center": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "居中"
+          }
+        }
+      }
+    },
+    "Second-to-last line": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "倒数第二行"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

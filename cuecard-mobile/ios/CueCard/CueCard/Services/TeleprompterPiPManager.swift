@@ -152,6 +152,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         let line = playback.scriptTime * linesPerSecond
         let needsRedraw = newSettings.pipFontSize != settings.pipFontSize
             || newSettings.overlayAspectRatio != settings.overlayAspectRatio
+            || newSettings.pipReadingPosition != settings.pipReadingPosition
             || newSettings.cueColor != settings.cueColor
             || newSettings.timerDurationSeconds != settings.timerDurationSeconds
             || newSettings.timerStyle != settings.timerStyle
@@ -560,7 +561,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             guard hostNow - lastFrameTime >= 0.2 else { return }
         }
         contentView.present(linePosition: easedOverlayLine(at: hostNow, easing: renderingPiP), state: playback,
-                            readsFromTop: followsVoice,
+                            readingPosition: settings.pipReadingPosition, followsVoice: followsVoice,
                             isMirrored: settings.mirrorsText, isFlippedVertically: settings.flipsTextVertically)
         #if DEBUG
         os_signpost(.event, log: pipPerformanceLog, name: "PiP frame submitted")
@@ -979,7 +980,8 @@ private final class TeleprompterPiPContentView: UIView {
     }
     private var linePosition: Double = 0
     private var state = TeleprompterPlaybackState()
-    private var readsFromTop = false
+    private var readingPosition: FloatingWindowReadingPosition = .original
+    private var followsVoice = false
     private var isMirrored = false
     private var isFlippedVertically = false
     /// Clockwise quarter turns of the page, to keep it upright to the reader
@@ -999,13 +1001,16 @@ private final class TeleprompterPiPContentView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func present(linePosition: Double, state: TeleprompterPlaybackState, readsFromTop: Bool,
+    func present(linePosition: Double, state: TeleprompterPlaybackState,
+                 readingPosition: FloatingWindowReadingPosition, followsVoice: Bool,
                  isMirrored: Bool, isFlippedVertically: Bool) {
-        guard linePosition != self.linePosition || state != self.state || readsFromTop != self.readsFromTop
+        guard linePosition != self.linePosition || state != self.state
+            || readingPosition != self.readingPosition || followsVoice != self.followsVoice
             || isMirrored != self.isMirrored || isFlippedVertically != self.isFlippedVertically else { return }
         self.linePosition = linePosition
         self.state = state
-        self.readsFromTop = readsFromTop
+        self.readingPosition = readingPosition
+        self.followsVoice = followsVoice
         self.isMirrored = isMirrored
         self.isFlippedVertically = isFlippedVertically
         setNeedsDisplay()
@@ -1024,7 +1029,8 @@ private final class TeleprompterPiPContentView: UIView {
         context.rotate(by: CGFloat(quarterTurns) * .pi / 2)
         context.scaleBy(x: scale, y: scale)
         context.translateBy(x: -size.width / 2, y: -size.height / 2)
-        renderer.draw(in: context, linePosition: linePosition, state: state, readsFromTop: readsFromTop,
+        renderer.draw(in: context, linePosition: linePosition, state: state,
+                      readingPosition: readingPosition, followsVoice: followsVoice,
                       isMirrored: isMirrored, isFlippedVertically: isFlippedVertically)
         context.restoreGState()
     }
@@ -1194,6 +1200,7 @@ private final class TeleprompterOverlayRenderer {
     private let textContainer: NSTextContainer
     private var lineStarts: [Int] = []
     private var lineOffsets: [CGFloat] = []
+    private var lineHeights: [CGFloat] = []
     var lineCount: Int { lineStarts.count }
     /// The script as set, which positions in it count characters of.
     var string: String { textStorage.string }
@@ -1245,9 +1252,11 @@ private final class TeleprompterOverlayRenderer {
         let glyphs = layoutManager.glyphRange(for: textContainer)
         layoutManager.enumerateLineFragments(forGlyphRange: glyphs) { [self] rect, _, _, range, _ in
             let start = layoutManager.characterIndexForGlyph(at: range.location)
-            for line in TeleprompterTextLayout.readingLines(in: rect, startingAt: start, of: textStorage) {
+            let lines = TeleprompterTextLayout.readingLines(in: rect, startingAt: start, of: textStorage)
+            for line in lines {
                 lineStarts.append(line.start)
                 lineOffsets.append(line.offset)
+                lineHeights.append(rect.height / CGFloat(max(lines.count, 1)))
             }
         }
     }
@@ -1265,10 +1274,11 @@ private final class TeleprompterOverlayRenderer {
 
     /// Draw the script with `linePosition` (fractional, in this layout's lines)
     /// on the reading line, into a context already scaled to `logicalSize`.
-    /// The reading line is a little above the middle, or with `readsFromTop`,
-    /// at the top, just clear of the fade.
+    /// The line's position can be fixed or based on the actual TextKit line
+    /// fragments, so second-to-last means one rendered line remains below it.
     func draw(in context: CGContext, linePosition: Double, state: TeleprompterPlaybackState,
-              readsFromTop: Bool, isMirrored: Bool, isFlippedVertically: Bool) {
+              readingPosition: FloatingWindowReadingPosition, followsVoice: Bool,
+              isMirrored: Bool, isFlippedVertically: Bool) {
         context.setFillColor(backgroundColor.cgColor)
         context.fill(CGRect(origin: .zero, size: logicalSize))
         let remaining = timerDuration > 0 ? timerDuration - Int(state.elapsedTime) : Int(state.elapsedTime)
@@ -1287,7 +1297,6 @@ private final class TeleprompterOverlayRenderer {
 
         let viewportTop = 6 + timerHeight + 6
         let viewport = CGRect(x: 12, y: viewportTop, width: 296, height: logicalSize.height - viewportTop - 8)
-        let readingY = readsFromTop ? Self.edgeFadeHeight : viewport.height * 0.45
         let position = min(max(linePosition, 0), Double(max(lineOffsets.count - 1, 0)))
         let line = min(Int(position), max(lineOffsets.count - 1, 0))
         var offset: CGFloat = 0
@@ -1295,6 +1304,36 @@ private final class TeleprompterOverlayRenderer {
             offset = lineOffsets[line]
             if line + 1 < lineOffsets.count {
                 offset += CGFloat(position - Double(line)) * (lineOffsets[line + 1] - lineOffsets[line])
+            }
+        }
+        let currentHeight = interpolatedLineHeight(at: position)
+        let readingY: CGFloat
+        switch readingPosition {
+        case .original:
+            readingY = followsVoice ? Self.edgeFadeHeight : viewport.height * 0.45
+        case .top:
+            readingY = Self.edgeFadeHeight
+        case .center:
+            readingY = viewport.height * 0.45
+        case .secondToLastLine:
+            if lineOffsets.count < 2 || viewport.height < currentHeight + 1 {
+                readingY = Self.edgeFadeHeight
+            } else if line + 1 < lineOffsets.count {
+                let nextIndex = line + 1
+                let nextTopDistance = lineOffsets[nextIndex] - offset
+                let nextHeight = lineHeights[nextIndex]
+                let distance = nextTopDistance + nextHeight
+                // If even two actual line fragments cannot fit, use the top
+                // anchor. Otherwise keep the next complete line in view.
+                let desired = viewport.height - distance
+                if desired < Self.edgeFadeHeight {
+                    readingY = Self.edgeFadeHeight
+                } else {
+                    readingY = min(desired, viewport.height - currentHeight)
+                }
+            } else {
+                // At the end there is no following preview line to reserve.
+                readingY = max(Self.edgeFadeHeight, viewport.height - currentHeight)
             }
         }
         context.saveGState()
@@ -1323,6 +1362,14 @@ private final class TeleprompterOverlayRenderer {
         context.scaleBy(x: 1, y: -1)
         edgeFade.draw(in: CGRect(x: 0, y: 0, width: viewport.width, height: Self.edgeFadeHeight))
         context.restoreGState()
+    }
+
+    private func interpolatedLineHeight(at position: Double) -> CGFloat {
+        guard !lineHeights.isEmpty else { return 0 }
+        let index = min(Int(position), lineHeights.count - 1)
+        guard index + 1 < lineHeights.count else { return lineHeights[index] }
+        let fraction = CGFloat(position - Double(index))
+        return lineHeights[index] + (lineHeights[index + 1] - lineHeights[index]) * fraction
     }
 }
 

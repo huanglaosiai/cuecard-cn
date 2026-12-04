@@ -126,6 +126,16 @@ enum FloatingWindowRotation: String, Codable, CaseIterable {
     }
 }
 
+/// Where the line being spoken sits in the floating window. `original` keeps
+/// the existing behavior: voice-follow playback uses the top; other playback
+/// uses the existing center position.
+enum FloatingWindowReadingPosition: String, Codable, CaseIterable {
+    case original
+    case top
+    case center
+    case secondToLastLine
+}
+
 /// One of the named sizes a text size setting offers in its menu.
 struct SettingPreset {
     let label: String
@@ -226,6 +236,8 @@ struct TeleprompterSettings: Codable, Equatable {
     /// Text size in the floating prompter, in points of its 320-point-wide page.
     var pipFontSize: Int
     var overlayAspectRatio: OverlayAspectRatio
+    /// Vertical anchor for the spoken line in the floating window.
+    var pipReadingPosition: FloatingWindowReadingPosition
     /// How the floating window's page turns with the phone.
     var pipRotation: FloatingWindowRotation
     var scrollSpeed: Double
@@ -272,6 +284,7 @@ struct TeleprompterSettings: Codable, Equatable {
         fontSize: ScreenTextScale.scaled(28, by: ScreenTextScale.teleprompter),
         pipFontSize: 16,
         overlayAspectRatio: .ratio16x9,
+        pipReadingPosition: .original,
         pipRotation: .auto,
         scrollSpeed: 1.0,
         linesPerMinute: 34,
@@ -398,6 +411,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case fontSize
         case pipFontSize
         case overlayAspectRatio
+        case pipReadingPosition
         case pipRotation
         case scrollSpeed
         /// Only read, and only to carry an older speed setting over. See `init(from:)`.
@@ -429,6 +443,7 @@ struct TeleprompterSettings: Codable, Equatable {
         fontSize: Int,
         pipFontSize: Int,
         overlayAspectRatio: OverlayAspectRatio,
+        pipReadingPosition: FloatingWindowReadingPosition,
         pipRotation: FloatingWindowRotation,
         scrollSpeed: Double,
         linesPerMinute: Int,
@@ -453,6 +468,7 @@ struct TeleprompterSettings: Codable, Equatable {
         self.fontSize = fontSize
         self.pipFontSize = pipFontSize
         self.overlayAspectRatio = overlayAspectRatio
+        self.pipReadingPosition = pipReadingPosition
         self.pipRotation = pipRotation
         self.scrollSpeed = scrollSpeed
         self.linesPerMinute = linesPerMinute
@@ -496,6 +512,8 @@ struct TeleprompterSettings: Codable, Equatable {
         }
         overlayAspectRatio = try container.decodeIfPresent(OverlayAspectRatio.self, forKey: .overlayAspectRatio)
             ?? TeleprompterSettings.default.overlayAspectRatio
+        pipReadingPosition = try container.decodeIfPresent(FloatingWindowReadingPosition.self, forKey: .pipReadingPosition)
+            ?? TeleprompterSettings.default.pipReadingPosition
         pipRotation = try container.decodeIfPresent(FloatingWindowRotation.self, forKey: .pipRotation)
             ?? TeleprompterSettings.default.pipRotation
         scrollSpeed = try container.decode(Double.self, forKey: .scrollSpeed)
@@ -553,6 +571,7 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(fontSize, forKey: .fontSize)
         try container.encode(pipFontSize, forKey: .pipFontSize)
         try container.encode(overlayAspectRatio, forKey: .overlayAspectRatio)
+        try container.encode(pipReadingPosition, forKey: .pipReadingPosition)
         try container.encode(pipRotation, forKey: .pipRotation)
         try container.encode(scrollSpeed, forKey: .scrollSpeed)
         try container.encode(linesPerMinute, forKey: .linesPerMinute)

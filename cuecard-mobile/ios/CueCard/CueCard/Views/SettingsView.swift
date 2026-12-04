@@ -85,6 +85,15 @@ struct SettingsView: View {
 
             AspectRatioPicker(selection: $settingsService.settings.overlayAspectRatio.loggingClicks("settings_floating_layout", screen: Self.screen))
 
+            Picker(selection: $settingsService.settings.pipReadingPosition.loggingClicks("settings_floating_reading_position", screen: Self.screen)) {
+                Text("Original (Voice Follow)").tag(FloatingWindowReadingPosition.original)
+                Text("Top").tag(FloatingWindowReadingPosition.top)
+                Text("Center").tag(FloatingWindowReadingPosition.center)
+                Text("Second-to-last line").tag(FloatingWindowReadingPosition.secondToLastLine)
+            } label: {
+                SettingLabel("Floating Window Reading Position", detail: "Where the spoken line sits in the floating window.")
+            }
+
             Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
                 ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
                     Text(rotation.displayName).tag(rotation)
