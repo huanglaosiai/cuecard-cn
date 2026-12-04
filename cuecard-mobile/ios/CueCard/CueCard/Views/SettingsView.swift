@@ -61,6 +61,14 @@ struct SettingsView: View {
                 presets: TeleprompterSettings.fontSizePresets
             )
 
+            Picker(selection: $settingsService.settings.teleprompterLineSpacing.loggingClicks("settings_line_spacing", screen: Self.screen)) {
+                Text("Compact").tag(TeleprompterLineSpacing.compact)
+                Text("Default").tag(TeleprompterLineSpacing.standard)
+                Text("Spacious").tag(TeleprompterLineSpacing.spacious)
+            } label: {
+                SettingLabel("Line Spacing", detail: "Space between lines in the reading view.")
+            }
+
             SizePresetPicker(
                 title: "Editor Text Size",
                 detail: "The script as you write it.",

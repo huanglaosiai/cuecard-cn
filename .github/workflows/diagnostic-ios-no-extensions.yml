@@ -1,4 +1,4 @@
-name: Personal Reading Position iOS IPA (No Extensions)
+name: Personal Line Spacing iOS IPA (No Extensions)
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  build-personal-reading-position:
+  build-personal-line-spacing:
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.app/Contents/Developer
@@ -20,8 +20,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/Library/Caches/org.swift.swiftpm
-          key: spm-reading-position-${{ runner.os }}-${{ hashFiles('cuecard-mobile/ios/CueCard/CueCard.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-reading-position-${{ runner.os }}-
+          key: spm-line-spacing-${{ runner.os }}-${{ hashFiles('cuecard-mobile/ios/CueCard/CueCard.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-line-spacing-${{ runner.os }}-
 
       - name: Build unsigned iOS device app
         working-directory: cuecard-mobile/ios/CueCard
@@ -32,30 +32,30 @@ jobs:
             -scheme CueCard \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath "$GITHUB_WORKSPACE/build/ios-reading-position-derived-data" \
+            -derivedDataPath "$GITHUB_WORKSPACE/build/ios-line-spacing-derived-data" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
       - name: Package main app only
         run: |
           set -euo pipefail
-          APP="$GITHUB_WORKSPACE/build/ios-reading-position-derived-data/Build/Products/Release-iphoneos/CueCard.app"
+          APP="$GITHUB_WORKSPACE/build/ios-line-spacing-derived-data/Build/Products/Release-iphoneos/CueCard.app"
           test -d "$APP"
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           test "$BUNDLE_ID" = "com.cuecard.personal.zh"
-          mkdir -p "$GITHUB_WORKSPACE/artifacts/reading-position/Payload"
-          cp -R "$APP" "$GITHUB_WORKSPACE/artifacts/reading-position/Payload/CueCard.app"
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/line-spacing/Payload"
+          cp -R "$APP" "$GITHUB_WORKSPACE/artifacts/line-spacing/Payload/CueCard.app"
           rm -rf \
-            "$GITHUB_WORKSPACE/artifacts/reading-position/Payload/CueCard.app/PlugIns" \
-            "$GITHUB_WORKSPACE/artifacts/reading-position/Payload/CueCard.app/Watch"
-          test ! -e "$GITHUB_WORKSPACE/artifacts/reading-position/Payload/CueCard.app/PlugIns"
-          test ! -e "$GITHUB_WORKSPACE/artifacts/reading-position/Payload/CueCard.app/Watch"
-          (cd "$GITHUB_WORKSPACE/artifacts/reading-position" && zip -qry CueCard-Personal-Reading-Position-NoExtensions-unsigned.ipa Payload)
-          shasum -a 256 "$GITHUB_WORKSPACE/artifacts/reading-position/CueCard-Personal-Reading-Position-NoExtensions-unsigned.ipa" > "$GITHUB_WORKSPACE/artifacts/reading-position/SHA256SUMS.txt"
+            "$GITHUB_WORKSPACE/artifacts/line-spacing/Payload/CueCard.app/PlugIns" \
+            "$GITHUB_WORKSPACE/artifacts/line-spacing/Payload/CueCard.app/Watch"
+          test ! -e "$GITHUB_WORKSPACE/artifacts/line-spacing/Payload/CueCard.app/PlugIns"
+          test ! -e "$GITHUB_WORKSPACE/artifacts/line-spacing/Payload/CueCard.app/Watch"
+          (cd "$GITHUB_WORKSPACE/artifacts/line-spacing" && zip -qry CueCard-Personal-Line-Spacing-NoExtensions-unsigned.ipa Payload)
+          shasum -a 256 "$GITHUB_WORKSPACE/artifacts/line-spacing/CueCard-Personal-Line-Spacing-NoExtensions-unsigned.ipa" > "$GITHUB_WORKSPACE/artifacts/line-spacing/SHA256SUMS.txt"
 
       - name: Upload personal IPA
         uses: actions/upload-artifact@v4
         with:
-          name: cuecard-personal-reading-position-no-extensions
-          path: artifacts/reading-position/
+          name: cuecard-personal-line-spacing-no-extensions
+          path: artifacts/line-spacing/
           if-no-files-found: error

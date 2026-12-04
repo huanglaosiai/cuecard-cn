@@ -52,6 +52,24 @@ enum TeleprompterTextAlignment: String, Codable, CaseIterable {
     }
 }
 
+/// Extra space between rendered lines in the full-screen reading view. The
+/// default matches the layout used before this setting existed.
+enum TeleprompterLineSpacing: String, Codable, CaseIterable {
+    case compact
+    case standard
+    case spacious
+
+    func points(for fontSize: CGFloat) -> CGFloat {
+        let multiplier: CGFloat
+        switch self {
+        case .compact: multiplier = 0.04
+        case .standard: multiplier = 0.18
+        case .spacious: multiplier = 0.36
+        }
+        return fontSize * multiplier
+    }
+}
+
 /// The Small / Medium / Large text sizes settings used to be saved as. Only
 /// read, to carry an older choice over to the point size it stood for.
 private enum LegacyFontSizePreset: String, Codable {
@@ -233,6 +251,8 @@ struct TeleprompterSettings: Codable, Equatable {
     var editorFontSize: Int
     /// Text size in the in-app prompter, in points.
     var fontSize: Int
+    /// Space between wrapped and explicit lines in the full-screen reader.
+    var teleprompterLineSpacing: TeleprompterLineSpacing
     /// Text size in the floating prompter, in points of its 320-point-wide page.
     var pipFontSize: Int
     var overlayAspectRatio: OverlayAspectRatio
@@ -282,6 +302,7 @@ struct TeleprompterSettings: Codable, Equatable {
     static let `default` = TeleprompterSettings(
         editorFontSize: ScreenTextScale.scaled(16, by: ScreenTextScale.editor),
         fontSize: ScreenTextScale.scaled(28, by: ScreenTextScale.teleprompter),
+        teleprompterLineSpacing: .standard,
         pipFontSize: 16,
         overlayAspectRatio: .ratio16x9,
         pipReadingPosition: .original,
@@ -409,6 +430,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case fontSizePreset
         case pipFontSizePreset
         case fontSize
+        case teleprompterLineSpacing
         case pipFontSize
         case overlayAspectRatio
         case pipReadingPosition
@@ -441,6 +463,7 @@ struct TeleprompterSettings: Codable, Equatable {
     init(
         editorFontSize: Int,
         fontSize: Int,
+        teleprompterLineSpacing: TeleprompterLineSpacing,
         pipFontSize: Int,
         overlayAspectRatio: OverlayAspectRatio,
         pipReadingPosition: FloatingWindowReadingPosition,
@@ -466,6 +489,7 @@ struct TeleprompterSettings: Codable, Equatable {
     ) {
         self.editorFontSize = editorFontSize
         self.fontSize = fontSize
+        self.teleprompterLineSpacing = teleprompterLineSpacing
         self.pipFontSize = pipFontSize
         self.overlayAspectRatio = overlayAspectRatio
         self.pipReadingPosition = pipReadingPosition
@@ -504,6 +528,8 @@ struct TeleprompterSettings: Codable, Equatable {
             fontSize = try container.decodeIfPresent(LegacyFontSizePreset.self, forKey: .fontSizePreset)?.fontSize
                 ?? TeleprompterSettings.default.fontSize
         }
+        teleprompterLineSpacing = try container.decodeIfPresent(TeleprompterLineSpacing.self, forKey: .teleprompterLineSpacing)
+            ?? TeleprompterSettings.default.teleprompterLineSpacing
         if let size = try container.decodeIfPresent(Int.self, forKey: .pipFontSize) {
             pipFontSize = TeleprompterSettings.clamp(size, to: TeleprompterSettings.pipFontSizeRange)
         } else {
@@ -569,6 +595,7 @@ struct TeleprompterSettings: Codable, Equatable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(editorFontSize, forKey: .editorFontSize)
         try container.encode(fontSize, forKey: .fontSize)
+        try container.encode(teleprompterLineSpacing, forKey: .teleprompterLineSpacing)
         try container.encode(pipFontSize, forKey: .pipFontSize)
         try container.encode(overlayAspectRatio, forKey: .overlayAspectRatio)
         try container.encode(pipReadingPosition, forKey: .pipReadingPosition)

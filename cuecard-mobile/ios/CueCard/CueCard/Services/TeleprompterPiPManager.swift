@@ -1050,6 +1050,7 @@ enum TeleprompterTextLayout {
     /// are centered on lines of their own, no taller than `maxImageHeight`.
     static func attributedString(text: String, fontSize: CGFloat, cueColor: CueColor, isDarkMode: Bool,
                                  alignment: TeleprompterTextAlignment,
+                                 lineSpacing: TeleprompterLineSpacing = .standard,
                                  maxImageHeight: CGFloat) -> NSAttributedString {
         let result = NSMutableAttributedString()
         var imageRanges: [NSRange] = []
@@ -1115,7 +1116,8 @@ enum TeleprompterTextLayout {
             result.addAttribute(anchorKey, value: index, range: NSRange(location: anchor, length: 1))
         }
         let paragraphStyle = NSParagraphStyle.script(ofSize: fontSize, isWide: text.hasWideScript,
-                                                     lineSpacing: fontSize * 0.18, paragraphSpacing: fontSize * 0.45,
+                                                     lineSpacing: lineSpacing.points(for: fontSize),
+                                                     paragraphSpacing: fontSize * 0.45,
                                                      alignment: alignment.textAlignment)
         result.addAttribute(.paragraphStyle, value: paragraphStyle, range: NSRange(location: 0, length: result.length))
         if !imageRanges.isEmpty, let centered = paragraphStyle.mutableCopy() as? NSMutableParagraphStyle {
