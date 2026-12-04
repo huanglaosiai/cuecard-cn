@@ -1,4 +1,4 @@
-name: Personal Floating Window iOS IPA (No Extensions)
+name: CueCard Prompt Card iOS IPA (No Extensions)
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  build-personal-floating-window:
+  build-personal-prompt-card:
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.app/Contents/Developer
@@ -20,8 +20,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/Library/Caches/org.swift.swiftpm
-          key: spm-floating-window-${{ runner.os }}-${{ hashFiles('cuecard-mobile/ios/CueCard/CueCard.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-floating-window-${{ runner.os }}-
+          key: spm-prompt-card-${{ runner.os }}-${{ hashFiles('cuecard-mobile/ios/CueCard/CueCard.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-prompt-card-${{ runner.os }}-
 
       - name: Build unsigned iOS device app
         working-directory: cuecard-mobile/ios/CueCard
@@ -32,30 +32,30 @@ jobs:
             -scheme CueCard \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath "$GITHUB_WORKSPACE/build/ios-floating-window-derived-data" \
+            -derivedDataPath "$GITHUB_WORKSPACE/build/ios-prompt-card-derived-data" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
       - name: Package main app only
         run: |
           set -euo pipefail
-          APP="$GITHUB_WORKSPACE/build/ios-floating-window-derived-data/Build/Products/Release-iphoneos/CueCard.app"
+          APP="$GITHUB_WORKSPACE/build/ios-prompt-card-derived-data/Build/Products/Release-iphoneos/CueCard.app"
           test -d "$APP"
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           test "$BUNDLE_ID" = "com.cuecard.personal.zh"
-          mkdir -p "$GITHUB_WORKSPACE/artifacts/floating-window/Payload"
-          cp -R "$APP" "$GITHUB_WORKSPACE/artifacts/floating-window/Payload/CueCard.app"
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/prompt-card/Payload"
+          cp -R "$APP" "$GITHUB_WORKSPACE/artifacts/prompt-card/Payload/CueCard.app"
           rm -rf \
-            "$GITHUB_WORKSPACE/artifacts/floating-window/Payload/CueCard.app/PlugIns" \
-            "$GITHUB_WORKSPACE/artifacts/floating-window/Payload/CueCard.app/Watch"
-          test ! -e "$GITHUB_WORKSPACE/artifacts/floating-window/Payload/CueCard.app/PlugIns"
-          test ! -e "$GITHUB_WORKSPACE/artifacts/floating-window/Payload/CueCard.app/Watch"
-          (cd "$GITHUB_WORKSPACE/artifacts/floating-window" && zip -qry CueCard-Personal-Floating-Window-NoExtensions-unsigned.ipa Payload)
-          shasum -a 256 "$GITHUB_WORKSPACE/artifacts/floating-window/CueCard-Personal-Floating-Window-NoExtensions-unsigned.ipa" > "$GITHUB_WORKSPACE/artifacts/floating-window/SHA256SUMS.txt"
+            "$GITHUB_WORKSPACE/artifacts/prompt-card/Payload/CueCard.app/PlugIns" \
+            "$GITHUB_WORKSPACE/artifacts/prompt-card/Payload/CueCard.app/Watch"
+          test ! -e "$GITHUB_WORKSPACE/artifacts/prompt-card/Payload/CueCard.app/PlugIns"
+          test ! -e "$GITHUB_WORKSPACE/artifacts/prompt-card/Payload/CueCard.app/Watch"
+          (cd "$GITHUB_WORKSPACE/artifacts/prompt-card" && zip -qry CueCard-Personal-Prompt-Card-NoExtensions-unsigned.ipa Payload)
+          shasum -a 256 "$GITHUB_WORKSPACE/artifacts/prompt-card/CueCard-Personal-Prompt-Card-NoExtensions-unsigned.ipa" > "$GITHUB_WORKSPACE/artifacts/prompt-card/SHA256SUMS.txt"
 
       - name: Upload personal IPA
         uses: actions/upload-artifact@v4
         with:
-          name: cuecard-personal-floating-window-no-extensions
-          path: artifacts/floating-window/
+          name: cuecard-personal-prompt-card-no-extensions
+          path: artifacts/prompt-card/
           if-no-files-found: error

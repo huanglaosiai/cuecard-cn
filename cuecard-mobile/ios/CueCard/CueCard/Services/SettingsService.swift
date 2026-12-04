@@ -70,6 +70,31 @@ enum TeleprompterLineSpacing: String, Codable, CaseIterable {
     }
 }
 
+/// A small, portable color value for the independent floating prompt palette.
+struct FloatingPromptColor: Codable, Equatable {
+    var red: Double
+    var green: Double
+    var blue: Double
+
+    static let black = FloatingPromptColor(red: 0, green: 0, blue: 0)
+    static let white = FloatingPromptColor(red: 1, green: 1, blue: 1)
+
+    init(red: Double, green: Double, blue: Double) {
+        self.red = min(max(red, 0), 1)
+        self.green = min(max(green, 0), 1)
+        self.blue = min(max(blue, 0), 1)
+    }
+
+    init(_ color: UIColor) {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 1
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        self.init(red: Double(red), green: Double(green), blue: Double(blue))
+    }
+
+    var uiColor: UIColor { UIColor(red: red, green: green, blue: blue, alpha: 1) }
+    var color: Color { Color(uiColor: uiColor) }
+}
+
 /// The Small / Medium / Large text sizes settings used to be saved as. Only
 /// read, to carry an older choice over to the point size it stood for.
 private enum LegacyFontSizePreset: String, Codable {
@@ -261,6 +286,14 @@ struct TeleprompterSettings: Codable, Equatable {
     var pipFontSize: Int
     /// Space between lines in the floating window, independent of the reader.
     var pipLineSpacing: TeleprompterLineSpacing
+    /// Extra spacing as a font-size multiplier; zero is tight but non-overlapping.
+    var pipLineSpacingMultiplier: Double = 0.18
+    /// Small typographic tracking adjustment, in points.
+    var pipLetterSpacing: Double = 0
+    var pipTextColor: FloatingPromptColor = .black
+    var pipBackgroundColor: FloatingPromptColor = .white
+    /// Position of the fixed PiP reading rule in the text viewport, 0...1.
+    var pipReadingGuidePosition: Double = 0.76
     var overlayAspectRatio: OverlayAspectRatio
     /// Vertical anchor for the spoken line in the floating window.
     var pipReadingPosition: FloatingWindowReadingPosition
@@ -311,7 +344,12 @@ struct TeleprompterSettings: Codable, Equatable {
         teleprompterLineSpacing: .standard,
         pipFontSize: 16,
         pipLineSpacing: .standard,
-        overlayAspectRatio: .ratio16x9,
+        pipLineSpacingMultiplier: 0.18,
+        pipLetterSpacing: 0,
+        pipTextColor: .black,
+        pipBackgroundColor: .white,
+        pipReadingGuidePosition: 0.76,
+        overlayAspectRatio: .ratio1x1,
         pipReadingPosition: .original,
         pipRotation: .auto,
         scrollSpeed: 1.0,
@@ -362,6 +400,9 @@ struct TeleprompterSettings: Codable, Equatable {
     /// The floating prompter's text sizes, in points, a typed size is held to.
     /// Its page is 320 points wide on every device, so these aren't scaled.
     static let pipFontSizeRange = 10...32
+    static let pipLineSpacingMultiplierRange = 0.0...0.45
+    static let pipLetterSpacingRange = -0.5...1.5
+    static let pipReadingGuidePositionRange = 0.06...0.94
 
     /// The editor's text sizes offered as presets, around the 16 pt it has
     /// always been set in on a phone, and scaled up for bigger screens.
@@ -440,6 +481,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case teleprompterLineSpacing
         case pipFontSize
         case pipLineSpacing
+        case pipLineSpacingMultiplier, pipLetterSpacing, pipTextColor, pipBackgroundColor, pipReadingGuidePosition
         case overlayAspectRatio
         case pipReadingPosition
         case pipRotation
@@ -548,10 +590,27 @@ struct TeleprompterSettings: Codable, Equatable {
         }
         pipLineSpacing = try container.decodeIfPresent(TeleprompterLineSpacing.self, forKey: .pipLineSpacing)
             ?? TeleprompterSettings.default.pipLineSpacing
-        overlayAspectRatio = try container.decodeIfPresent(OverlayAspectRatio.self, forKey: .overlayAspectRatio)
-            ?? TeleprompterSettings.default.overlayAspectRatio
+        let legacySpacing: Double = pipLineSpacing == .compact ? 0.04 : (pipLineSpacing == .spacious ? 0.36 : 0.18)
+        pipLineSpacingMultiplier = min(max(try container.decodeIfPresent(Double.self, forKey: .pipLineSpacingMultiplier)
+            ?? legacySpacing, TeleprompterSettings.pipLineSpacingMultiplierRange.lowerBound),
+            TeleprompterSettings.pipLineSpacingMultiplierRange.upperBound)
+        pipLetterSpacing = min(max(try container.decodeIfPresent(Double.self, forKey: .pipLetterSpacing) ?? 0,
+            TeleprompterSettings.pipLetterSpacingRange.lowerBound), TeleprompterSettings.pipLetterSpacingRange.upperBound)
+        pipTextColor = try container.decodeIfPresent(FloatingPromptColor.self, forKey: .pipTextColor) ?? .black
+        pipBackgroundColor = try container.decodeIfPresent(FloatingPromptColor.self, forKey: .pipBackgroundColor) ?? .white
         pipReadingPosition = try container.decodeIfPresent(FloatingWindowReadingPosition.self, forKey: .pipReadingPosition)
             ?? TeleprompterSettings.default.pipReadingPosition
+        let migratedGuidePosition: Double
+        switch pipReadingPosition {
+        case .top: migratedGuidePosition = 0.12
+        case .center, .original: migratedGuidePosition = 0.45
+        case .secondToLastLine: migratedGuidePosition = 0.76
+        }
+        pipReadingGuidePosition = min(max(try container.decodeIfPresent(Double.self, forKey: .pipReadingGuidePosition)
+            ?? migratedGuidePosition, TeleprompterSettings.pipReadingGuidePositionRange.lowerBound),
+            TeleprompterSettings.pipReadingGuidePositionRange.upperBound)
+        overlayAspectRatio = try container.decodeIfPresent(OverlayAspectRatio.self, forKey: .overlayAspectRatio)
+            ?? TeleprompterSettings.default.overlayAspectRatio
         pipRotation = try container.decodeIfPresent(FloatingWindowRotation.self, forKey: .pipRotation)
             ?? TeleprompterSettings.default.pipRotation
         scrollSpeed = try container.decode(Double.self, forKey: .scrollSpeed)
@@ -610,6 +669,11 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(teleprompterLineSpacing, forKey: .teleprompterLineSpacing)
         try container.encode(pipFontSize, forKey: .pipFontSize)
         try container.encode(pipLineSpacing, forKey: .pipLineSpacing)
+        try container.encode(pipLineSpacingMultiplier, forKey: .pipLineSpacingMultiplier)
+        try container.encode(pipLetterSpacing, forKey: .pipLetterSpacing)
+        try container.encode(pipTextColor, forKey: .pipTextColor)
+        try container.encode(pipBackgroundColor, forKey: .pipBackgroundColor)
+        try container.encode(pipReadingGuidePosition, forKey: .pipReadingGuidePosition)
         try container.encode(overlayAspectRatio, forKey: .overlayAspectRatio)
         try container.encode(pipReadingPosition, forKey: .pipReadingPosition)
         try container.encode(pipRotation, forKey: .pipRotation)

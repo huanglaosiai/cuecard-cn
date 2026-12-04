@@ -76,38 +76,12 @@ struct SettingsView: View {
                 presets: TeleprompterSettings.editorFontSizePresets
             )
 
-            SizePresetPicker(
-                title: "Floating Window Text Size",
-                detail: "The script over other apps.",
-                value: $settingsService.settings.pipFontSize.loggingClicks("settings_floating_text_size", screen: Self.screen),
-                presets: TeleprompterSettings.pipFontSizePresets
-            )
-
             Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: Self.screen)) {
                 ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
                     Text(alignment.displayName).tag(alignment)
                 }
             } label: {
                 SettingLabel("Text Alignment", detail: "The script as it scrolls.")
-            }
-
-            AspectRatioPicker(selection: $settingsService.settings.overlayAspectRatio.loggingClicks("settings_floating_layout", screen: Self.screen))
-
-            Picker(selection: $settingsService.settings.pipLineSpacing.loggingClicks("settings_floating_line_spacing", screen: Self.screen)) {
-                Text("Compact").tag(TeleprompterLineSpacing.compact)
-                Text("Default").tag(TeleprompterLineSpacing.standard)
-                Text("Spacious").tag(TeleprompterLineSpacing.spacious)
-            } label: {
-                SettingLabel("Floating Window Line Spacing", detail: "Space between lines in the floating window.")
-            }
-
-            Picker(selection: $settingsService.settings.pipReadingPosition.loggingClicks("settings_floating_reading_position", screen: Self.screen)) {
-                Text("Original (Voice Follow)").tag(FloatingWindowReadingPosition.original)
-                Text("Top").tag(FloatingWindowReadingPosition.top)
-                Text("Center").tag(FloatingWindowReadingPosition.center)
-                Text("Second-to-last line").tag(FloatingWindowReadingPosition.secondToLastLine)
-            } label: {
-                SettingLabel("Floating Window Reading Position", detail: "Where the spoken line sits in the floating window.")
             }
 
             Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
@@ -201,12 +175,6 @@ struct SettingsView: View {
                 showsRange: true,
                 value: $settingsService.settings.editorFontSize,
                 range: TeleprompterSettings.editorFontSizeRange
-            )
-            AdvancedNumberRow(
-                title: "Floating Window Text Size",
-                showsRange: true,
-                value: $settingsService.settings.pipFontSize,
-                range: TeleprompterSettings.pipFontSizeRange
             )
             AdvancedNumberRow(
                 title: "Card Text Size",

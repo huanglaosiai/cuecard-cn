@@ -4,7 +4,7 @@ import FirebaseAnalytics
 import FirebaseCrashlytics
 
 struct TeleprompterView: View {
-    let content: TeleprompterContent
+    @State private var content: TeleprompterContent
 
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.dismiss) var dismiss
@@ -33,6 +33,8 @@ struct TeleprompterView: View {
     @State private var hasConfiguredSession = false
     @State private var showControls = true
     @State private var showingCamera = false
+    @State private var showingFloatingPromptSettings = false
+    @State private var startPiPAfterSettings = false
     @State private var cameraLink = CameraLink()
     @State private var controlsTimer: Timer?
     /// Where the reading guide is while it's being dragged. The script only
@@ -40,6 +42,10 @@ struct TeleprompterView: View {
     @State private var draggedReadingLine: CGFloat?
     @State private var readingLineAtDragStart: CGFloat?
     @Environment(\.scenePhase) private var scenePhase
+
+    init(content: TeleprompterContent) {
+        _content = State(initialValue: content)
+    }
 
     /// Settings are read live, so a size or speed changed mid-run shows at once.
     private var settings: TeleprompterSettings { settingsService.settings }
@@ -201,6 +207,17 @@ struct TeleprompterView: View {
             // taps from reaching the reader.
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
+        .sheet(isPresented: $showingFloatingPromptSettings, onDismiss: {
+            guard startPiPAfterSettings else { return }
+            startPiPAfterSettings = false
+            startPiP(minimizeApp: true)
+        }) {
+            FloatingPromptSettingsView(onApplyScript: applyFloatingPromptScript) {
+                startPiPAfterSettings = true
+                showingFloatingPromptSettings = false
+            }
+            .environmentObject(settingsService)
+        }
         .onChange(of: showingCamera) { _, presented in
             pipManager.setCameraPresented(presented)
             showControls = true
@@ -333,7 +350,12 @@ struct TeleprompterView: View {
             HStack(spacing: 16) {
                 Button {
                     AnalyticsEvents.logButtonClick(pipManager.isPiPActive ? "pip_exit" : "pip_enter", screen: "teleprompter")
-                    togglePiP()
+                    if pipManager.isPiPActive {
+                        pipManager.stopPiP()
+                        Analytics.logEvent("teleprompter_pip_stopped", parameters: nil)
+                    } else {
+                        showingFloatingPromptSettings = true
+                    }
                 } label: {
                     Image(systemName: pipManager.isPiPActive ? "pip.exit" : "pip.enter")
                         .font(.system(size: 18, weight: .semibold))
@@ -567,6 +589,18 @@ struct TeleprompterView: View {
         pipManager.updateReferenceLayout(referenceLineStarts)
     }
 
+    private func applyFloatingPromptScript(_ rawText: String) {
+        // Like the existing editor, this updates the persistent draft only;
+        // the user's saved note remains untouched until they explicitly save it.
+        settingsService.notes = rawText
+        content = TeleprompterParser.parseNotes(rawText)
+        pipManager.updateScript(content.fullText)
+        if followsVoice {
+            voice.stop()
+            listen()
+        }
+    }
+
     private func startPiP(minimizeApp: Bool = false) {
         if pipManager.startPiP(minimizeApp: minimizeApp) {
             Analytics.logEvent("teleprompter_pip_started", parameters: nil)
@@ -716,6 +750,226 @@ private struct ReadingGuide: View {
                 }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// The floating prompt setup is deliberately separate from the reader and from
+/// Cards. Tapping Start is the only action that hands control to system PiP.
+private struct FloatingPromptSettingsView: View {
+    @EnvironmentObject private var settingsService: SettingsService
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var draftNotes = ""
+    @State private var editingScript = false
+    @State private var editorFocused = false
+    @StateObject private var editorController = CueEditorController()
+    let onApplyScript: (String) -> Void
+    let onStart: () -> Void
+
+    private var settings: TeleprompterSettings { settingsService.settings }
+    private var previewText: String { TeleprompterParser.parseNotes(draftNotes).fullText }
+    private var previewRatio: CGFloat { settings.overlayAspectRatio.ratio }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if editingScript {
+                        NotesEditorView(text: $draftNotes, isFocused: $editorFocused,
+                            controller: editorController, cueColor: settings.cueColor,
+                            colorScheme: colorScheme, fontSize: CGFloat(settings.editorFontSize), suggestionMarks: nil)
+                            .frame(minHeight: 240, maxHeight: 380)
+                    } else {
+                        GeometryReader { proxy in
+                            let width = min(proxy.size.width, 380)
+                            let height = width / previewRatio
+                            ZStack(alignment: .topLeading) {
+                                FloatingPromptPreviewCanvas(text: previewText, settings: settings,
+                                    timerDuration: settings.timerDurationSeconds, colorScheme: colorScheme)
+                                FloatingPromptReadingGuide(settings: settings, pageSize: CGSize(width: width, height: height)) { position in
+                                    settingsService.settings.pipReadingGuidePosition = Double(position)
+                                }
+                            }
+                            .coordinateSpace(name: "floatingPromptPage")
+                            .frame(width: width, height: height)
+                            .clipShape(RoundedRectangle(cornerRadius: 22))
+                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(.secondary.opacity(0.25)))
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                            .onTapGesture(count: 2) { editingScript = true }
+                        }
+                        .frame(height: min(380, 380 / previewRatio))
+                        Text("Double-tap the preview to edit this script")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+
+                    VStack(alignment: .leading, spacing: 18) {
+                        promptSlider("Floating Window Text Size", value: Binding(
+                            get: { Double(settingsService.settings.pipFontSize) },
+                            set: { settingsService.settings.pipFontSize = Int($0.rounded()) }),
+                            range: Double(TeleprompterSettings.pipFontSizeRange.lowerBound)...Double(TeleprompterSettings.pipFontSizeRange.upperBound), valueText: "\(settingsService.settings.pipFontSize) pt")
+                        promptSlider("Floating Window Line Spacing", value: $settingsService.settings.pipLineSpacingMultiplier,
+                            range: TeleprompterSettings.pipLineSpacingMultiplierRange, valueText: String(format: "%.2f", settingsService.settings.pipLineSpacingMultiplier))
+                        promptSlider("Letter Spacing", value: $settingsService.settings.pipLetterSpacing,
+                            range: TeleprompterSettings.pipLetterSpacingRange, valueText: String(format: "%.2f pt", settingsService.settings.pipLetterSpacing))
+
+                        Picker("Floating Window Layout", selection: $settingsService.settings.overlayAspectRatio) {
+                            ForEach(OverlayAspectRatio.allCases, id: \.self) { ratio in
+                                Text(ratio.displayName).tag(ratio)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        ColorPicker("Floating Text Color", selection: Binding(
+                            get: { settingsService.settings.pipTextColor.color },
+                            set: { settingsService.settings.pipTextColor = FloatingPromptColor(UIColor($0)) }))
+                        ColorPicker("Floating Background Color", selection: Binding(
+                            get: { settingsService.settings.pipBackgroundColor.color },
+                            set: { settingsService.settings.pipBackgroundColor = FloatingPromptColor(UIColor($0)) }))
+                    }
+                    .padding(16)
+                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 20)
+            }
+            .navigationTitle("Floating Prompt Card")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Back") { dismiss() }
+                }
+                if editingScript {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Done") {
+                            settingsService.notes = draftNotes
+                            onApplyScript(draftNotes)
+                            editorFocused = false
+                            editingScript = false
+                        }
+                    }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                HStack(spacing: 12) {
+                    if editingScript {
+                        Button("Cancel") {
+                            draftNotes = settingsService.notes(for: .teleprompter)
+                            editorFocused = false
+                            editingScript = false
+                        }
+                        .buttonStyle(.bordered)
+                    } else {
+                        Button("Start Floating") { onStart() }
+                            .buttonStyle(.borderedProminent)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(.bar)
+            }
+            .onAppear { draftNotes = settingsService.notes(for: .teleprompter) }
+        }
+    }
+
+    private func promptSlider(_ title: LocalizedStringKey, value: Binding<Double>, range: ClosedRange<Double>, valueText: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack { Text(title); Spacer(); Text(valueText).foregroundStyle(.secondary) }
+                .font(.subheadline)
+            Slider(value: value, in: range)
+        }
+    }
+}
+
+private struct FloatingPromptPreviewCanvas: UIViewRepresentable {
+    let text: String
+    let settings: TeleprompterSettings
+    let timerDuration: Int
+    let colorScheme: ColorScheme
+
+    func makeUIView(context: Context) -> FloatingPromptPreviewUIView {
+        FloatingPromptPreviewUIView(renderer: TeleprompterOverlayRenderer(text: text, settings: settings,
+            timerDuration: timerDuration, isDarkMode: colorScheme == .dark), mirrored: settings.mirrorsText,
+            flipped: settings.flipsTextVertically)
+    }
+
+    func updateUIView(_ view: FloatingPromptPreviewUIView, context: Context) {
+        view.renderer = TeleprompterOverlayRenderer(text: text, settings: settings,
+            timerDuration: timerDuration, isDarkMode: colorScheme == .dark)
+        view.mirrored = settings.mirrorsText
+        view.flipped = settings.flipsTextVertically
+        view.setNeedsDisplay()
+    }
+}
+
+@MainActor
+private final class FloatingPromptPreviewUIView: UIView {
+    var renderer: TeleprompterOverlayRenderer
+    var mirrored: Bool
+    var flipped: Bool
+
+    init(renderer: TeleprompterOverlayRenderer, mirrored: Bool, flipped: Bool) {
+        self.renderer = renderer
+        self.mirrored = mirrored
+        self.flipped = flipped
+        super.init(frame: .zero)
+        backgroundColor = renderer.backgroundColor
+        isOpaque = true
+        contentMode = .redraw
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext(), bounds.width > 0, bounds.height > 0 else { return }
+        let size = renderer.logicalSize
+        let scale = min(bounds.width / size.width, bounds.height / size.height)
+        context.saveGState()
+        context.translateBy(x: bounds.midX, y: bounds.midY)
+        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -size.width / 2, y: -size.height / 2)
+        renderer.draw(in: context, linePosition: 0, state: TeleprompterPlaybackState(),
+            readingPosition: .original, followsVoice: false, isMirrored: mirrored, isFlippedVertically: flipped)
+        context.restoreGState()
+    }
+}
+
+private struct FloatingPromptReadingGuide: View {
+    let settings: TeleprompterSettings
+    let pageSize: CGSize
+    let onChange: (CGFloat) -> Void
+
+    private var viewportTop: CGFloat {
+        (6 + ceil(UIFont.monospacedSystemFont(ofSize: CGFloat(settings.pipFontSize) * 16.0 / 28.0, weight: .bold).lineHeight) + 6)
+            / max(pageSize.height, 1)
+    }
+    private var viewportHeight: CGFloat { max(0, 1 - viewportTop - 8 / max(pageSize.height, 1)) }
+    private var guideY: CGFloat { pageSize.height * (viewportTop + viewportHeight * CGFloat(settings.pipReadingGuidePosition)) }
+    private var guideColor: Color {
+        let color = settings.pipBackgroundColor
+        let luminance = 0.2126 * color.red + 0.7152 * color.green + 0.0722 * color.blue
+        return luminance > 0.5 ? .black.opacity(0.6) : .white.opacity(0.75)
+    }
+
+    var body: some View {
+        Rectangle()
+            .fill(.white.opacity(0.01))
+            .frame(height: 44)
+            .overlay {
+                Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                    .foregroundStyle(guideColor)
+                    .frame(height: 1)
+                    .padding(.horizontal, 10)
+            }
+            .position(x: pageSize.width / 2, y: guideY)
+            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("floatingPromptPage")).onChanged { value in
+                let fraction = (value.location.y - pageSize.height * viewportTop) / max(pageSize.height * viewportHeight, 1)
+                onChange(min(max(fraction, TeleprompterSettings.pipReadingGuidePositionRange.lowerBound), TeleprompterSettings.pipReadingGuidePositionRange.upperBound))
+            })
+            .accessibilityLabel("Floating reading guide")
     }
 }
 

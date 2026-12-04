@@ -152,8 +152,13 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         let line = playback.scriptTime * linesPerSecond
         let needsRedraw = newSettings.pipFontSize != settings.pipFontSize
             || newSettings.pipLineSpacing != settings.pipLineSpacing
+            || newSettings.pipLineSpacingMultiplier != settings.pipLineSpacingMultiplier
+            || newSettings.pipLetterSpacing != settings.pipLetterSpacing
+            || newSettings.pipTextColor != settings.pipTextColor
+            || newSettings.pipBackgroundColor != settings.pipBackgroundColor
             || newSettings.overlayAspectRatio != settings.overlayAspectRatio
             || newSettings.pipReadingPosition != settings.pipReadingPosition
+            || newSettings.pipReadingGuidePosition != settings.pipReadingGuidePosition
             || newSettings.cueColor != settings.cueColor
             || newSettings.timerDurationSeconds != settings.timerDurationSeconds
             || newSettings.timerStyle != settings.timerStyle
@@ -209,6 +214,25 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         }
         repaintOverlay()
         renderFrame(force: true)
+    }
+
+    /// Replace the reading text while keeping the existing playback session.
+    func updateScript(_ newText: String) {
+        guard newText != text else { return }
+        advanceClock()
+        let character = Int(characterPosition)
+        text = newText
+        followedCharacter = Double(min(character, newText.utf16.count))
+        referenceLineStarts = []
+        let newRenderer = TeleprompterOverlayRenderer(text: newText, settings: settings,
+            timerDuration: settings.timerDurationSeconds, isDarkMode: isDarkMode)
+        renderer = newRenderer
+        contentView?.renderer = newRenderer
+        sourceView?.backgroundColor = newRenderer.backgroundColor
+        pipViewController?.view.backgroundColor = newRenderer.backgroundColor
+        applyPreferredContentSize()
+        reanchorPlayback()
+        repaintOverlay()
     }
 
     func togglePlayPause() {
@@ -1052,17 +1076,22 @@ enum TeleprompterTextLayout {
     static func attributedString(text: String, fontSize: CGFloat, cueColor: CueColor, isDarkMode: Bool,
                                  alignment: TeleprompterTextAlignment,
                                  lineSpacing: TeleprompterLineSpacing = .standard,
+                                 lineSpacingMultiplier: CGFloat? = nil,
+                                 letterSpacing: CGFloat = 0,
+                                 textColor: UIColor? = nil,
                                  maxImageHeight: CGFloat) -> NSAttributedString {
         let result = NSMutableAttributedString()
         var imageRanges: [NSRange] = []
-        let textColor = isDarkMode ? AppColors.UIColors.Dark.textPrimary : AppColors.UIColors.Light.textPrimary
+        let resolvedTextColor = textColor ?? (isDarkMode ? AppColors.UIColors.Dark.textPrimary : AppColors.UIColors.Light.textPrimary)
         let textAttributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.script(ofSize: fontSize),
-            .foregroundColor: textColor
+            .foregroundColor: resolvedTextColor,
+            .kern: letterSpacing
         ]
         let cueAttributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.cue(ofSize: fontSize * 0.72),
-            .foregroundColor: cueColor.uiColor(isDarkMode: isDarkMode)
+            .foregroundColor: cueColor.uiColor(isDarkMode: isDarkMode),
+            .kern: letterSpacing
         ]
         // An anchor takes no room. It marks whatever is written after it.
         var anchors: [Int] = []
@@ -1117,7 +1146,7 @@ enum TeleprompterTextLayout {
             result.addAttribute(anchorKey, value: index, range: NSRange(location: anchor, length: 1))
         }
         let paragraphStyle = NSParagraphStyle.script(ofSize: fontSize, isWide: text.hasWideScript,
-                                                     lineSpacing: lineSpacing.points(for: fontSize),
+                                                     lineSpacing: lineSpacingMultiplier.map { fontSize * $0 } ?? lineSpacing.points(for: fontSize),
                                                      paragraphSpacing: fontSize * 0.45,
                                                      alignment: alignment.textAlignment)
         result.addAttribute(.paragraphStyle, value: paragraphStyle, range: NSRange(location: 0, length: result.length))
@@ -1191,7 +1220,7 @@ enum TeleprompterTextLayout {
 /// layers captures cached raster tiles, which can be low-resolution or stale
 /// offscreen, which is what used to make the script flicker and drop out.
 @MainActor
-private final class TeleprompterOverlayRenderer {
+final class TeleprompterOverlayRenderer {
     let backgroundColor: UIColor
     let logicalSize: CGSize
     /// The fade is rasterized at the resolution the page was drawn at when it
@@ -1204,6 +1233,7 @@ private final class TeleprompterOverlayRenderer {
     private var lineStarts: [Int] = []
     private var lineOffsets: [CGFloat] = []
     private var lineHeights: [CGFloat] = []
+    private var originalForegrounds: [(NSRange, UIColor)] = []
     var lineCount: Int { lineStarts.count }
     /// The script as set, which positions in it count characters of.
     var string: String { textStorage.string }
@@ -1225,7 +1255,7 @@ private final class TeleprompterOverlayRenderer {
             ofSize: CGFloat(settings.pipFontSize) * Self.timerToTextRatio, weight: .bold
         )
         self.isDarkMode = isDarkMode
-        backgroundColor = isDarkMode ? AppColors.UIColors.Dark.background : AppColors.UIColors.Light.background
+        backgroundColor = settings.pipBackgroundColor.uiColor
         logicalSize = CGSize(width: 320, height: 320 / settings.overlayAspectRatio.ratio)
         // The fade never changes during playback. Rasterize it once at video
         // resolution instead of evaluating two gradients on every frame.
@@ -1244,6 +1274,8 @@ private final class TeleprompterOverlayRenderer {
         let script = TeleprompterTextLayout.attributedString(
             text: text, fontSize: CGFloat(settings.pipFontSize), cueColor: settings.cueColor, isDarkMode: isDarkMode,
             alignment: settings.textAlignment, lineSpacing: settings.pipLineSpacing,
+            lineSpacingMultiplier: CGFloat(settings.pipLineSpacingMultiplier),
+            letterSpacing: CGFloat(settings.pipLetterSpacing), textColor: settings.pipTextColor.uiColor,
             maxImageHeight: floor(viewportHeight * 0.8)
         )
         textStorage = NSTextStorage(attributedString: script)
@@ -1253,6 +1285,9 @@ private final class TeleprompterOverlayRenderer {
         layoutManager.addTextContainer(textContainer)
         textStorage.addLayoutManager(layoutManager)
         layoutManager.ensureLayout(for: textContainer)
+        textStorage.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: textStorage.length)) { value, range, _ in
+            if let color = value as? UIColor { originalForegrounds.append((range, color)) }
+        }
         let glyphs = layoutManager.glyphRange(for: textContainer)
         layoutManager.enumerateLineFragments(forGlyphRange: glyphs) { [self] rect, _, _, range, _ in
             let start = layoutManager.characterIndexForGlyph(at: range.location)
@@ -1303,6 +1338,7 @@ private final class TeleprompterOverlayRenderer {
         let viewport = CGRect(x: 12, y: viewportTop, width: 296, height: logicalSize.height - viewportTop - 8)
         let position = min(max(linePosition, 0), Double(max(lineOffsets.count - 1, 0)))
         let line = min(Int(position), max(lineOffsets.count - 1, 0))
+        updatePastTextTone(before: lineStarts.isEmpty ? 0 : lineStarts[line])
         var offset: CGFloat = 0
         if !lineOffsets.isEmpty {
             offset = lineOffsets[line]
@@ -1311,35 +1347,8 @@ private final class TeleprompterOverlayRenderer {
             }
         }
         let currentHeight = interpolatedLineHeight(at: position)
-        let readingY: CGFloat
-        switch readingPosition {
-        case .original:
-            readingY = followsVoice ? Self.edgeFadeHeight : viewport.height * 0.45
-        case .top:
-            readingY = Self.edgeFadeHeight
-        case .center:
-            readingY = viewport.height * 0.45
-        case .secondToLastLine:
-            if lineOffsets.count < 2 || viewport.height < currentHeight + 1 {
-                readingY = Self.edgeFadeHeight
-            } else if line + 1 < lineOffsets.count {
-                let nextIndex = line + 1
-                let nextTopDistance = lineOffsets[nextIndex] - offset
-                let nextHeight = lineHeights[nextIndex]
-                let distance = nextTopDistance + nextHeight
-                // If even two actual line fragments cannot fit, use the top
-                // anchor. Otherwise keep the next complete line in view.
-                let desired = viewport.height - distance
-                if desired < Self.edgeFadeHeight {
-                    readingY = Self.edgeFadeHeight
-                } else {
-                    readingY = min(desired, viewport.height - currentHeight)
-                }
-            } else {
-                // At the end there is no following preview line to reserve.
-                readingY = max(Self.edgeFadeHeight, viewport.height - currentHeight)
-            }
-        }
+        let readingY = min(max(viewport.height * CGFloat(settings.pipReadingGuidePosition), 1),
+                           max(1, viewport.height - currentHeight))
         context.saveGState()
         context.clip(to: viewport)
         context.translateBy(x: viewport.minX, y: viewport.minY)
@@ -1360,6 +1369,20 @@ private final class TeleprompterOverlayRenderer {
         layoutManager.drawGlyphs(forGlyphRange: glyphs, at: .zero)
         context.restoreGState()
 
+        // A fixed guide remains visible while the script scrolls behind it.
+        let guideY = viewport.minY + (isFlippedVertically ? viewport.height - readingY : readingY)
+        context.saveGState()
+        var backgroundRed: CGFloat = 0, backgroundGreen: CGFloat = 0, backgroundBlue: CGFloat = 0, backgroundAlpha: CGFloat = 1
+        backgroundColor.getRed(&backgroundRed, green: &backgroundGreen, blue: &backgroundBlue, alpha: &backgroundAlpha)
+        let luminance = 0.2126 * backgroundRed + 0.7152 * backgroundGreen + 0.0722 * backgroundBlue
+        context.setStrokeColor(UIColor(white: luminance > 0.5 ? 0 : 1, alpha: 0.68).cgColor)
+        context.setLineWidth(0.7)
+        context.setLineDash(phase: 0, lengths: [4, 3])
+        context.move(to: CGPoint(x: viewport.minX + 8, y: guideY))
+        context.addLine(to: CGPoint(x: viewport.maxX - 8, y: guideY))
+        context.strokePath()
+        context.restoreGState()
+
         edgeFade.draw(in: CGRect(x: viewport.minX, y: viewport.minY, width: viewport.width, height: Self.edgeFadeHeight))
         context.saveGState()
         context.translateBy(x: viewport.minX, y: viewport.maxY)
@@ -1374,6 +1397,26 @@ private final class TeleprompterOverlayRenderer {
         guard index + 1 < lineHeights.count else { return lineHeights[index] }
         let fraction = CGFloat(position - Double(index))
         return lineHeights[index] + (lineHeights[index + 1] - lineHeights[index]) * fraction
+    }
+
+    private func updatePastTextTone(before character: Int) {
+        let background = backgroundColor
+        for (range, original) in originalForegrounds {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 1
+            var br: CGFloat = 0, bg: CGFloat = 0, bb: CGFloat = 0, ba: CGFloat = 1
+            guard original.getRed(&r, green: &g, blue: &b, alpha: &a),
+                  background.getRed(&br, green: &bg, blue: &bb, alpha: &ba) else { continue }
+            let color: UIColor
+            if range.location + range.length <= character {
+                let amount: CGFloat = 0.24
+                color = UIColor(red: r * (1 - amount) + br * amount,
+                                green: g * (1 - amount) + bg * amount,
+                                blue: b * (1 - amount) + bb * amount, alpha: a)
+            } else {
+                color = original
+            }
+            textStorage.addAttribute(.foregroundColor, value: color, range: range)
+        }
     }
 }
 
