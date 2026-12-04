@@ -1243,6 +1243,7 @@ final class TeleprompterOverlayRenderer {
     private let timerStyle: TimerStyle
     private let timerFont: UIFont
     private let isDarkMode: Bool
+    private let readingGuidePosition: CGFloat
     /// The in-app timer is 16 pt over 28 pt text by default. The overlay keeps
     /// that proportion to its own text size, so the timer never outgrows it.
     private static let timerToTextRatio: CGFloat = 16.0 / 28.0
@@ -1255,6 +1256,7 @@ final class TeleprompterOverlayRenderer {
             ofSize: CGFloat(settings.pipFontSize) * Self.timerToTextRatio, weight: .bold
         )
         self.isDarkMode = isDarkMode
+        readingGuidePosition = CGFloat(settings.pipReadingGuidePosition)
         backgroundColor = settings.pipBackgroundColor.uiColor
         logicalSize = CGSize(width: 320, height: 320 / settings.overlayAspectRatio.ratio)
         // The fade never changes during playback. Rasterize it once at video
@@ -1347,7 +1349,7 @@ final class TeleprompterOverlayRenderer {
             }
         }
         let currentHeight = interpolatedLineHeight(at: position)
-        let readingY = min(max(viewport.height * CGFloat(settings.pipReadingGuidePosition), 1),
+        let readingY = min(max(viewport.height * readingGuidePosition, 1),
                            max(1, viewport.height - currentHeight))
         context.saveGState()
         context.clip(to: viewport)

@@ -516,6 +516,11 @@ struct TeleprompterSettings: Codable, Equatable {
         teleprompterLineSpacing: TeleprompterLineSpacing,
         pipFontSize: Int,
         pipLineSpacing: TeleprompterLineSpacing,
+        pipLineSpacingMultiplier: Double,
+        pipLetterSpacing: Double,
+        pipTextColor: FloatingPromptColor,
+        pipBackgroundColor: FloatingPromptColor,
+        pipReadingGuidePosition: Double,
         overlayAspectRatio: OverlayAspectRatio,
         pipReadingPosition: FloatingWindowReadingPosition,
         pipRotation: FloatingWindowRotation,
@@ -543,6 +548,11 @@ struct TeleprompterSettings: Codable, Equatable {
         self.teleprompterLineSpacing = teleprompterLineSpacing
         self.pipFontSize = pipFontSize
         self.pipLineSpacing = pipLineSpacing
+        self.pipLineSpacingMultiplier = pipLineSpacingMultiplier
+        self.pipLetterSpacing = pipLetterSpacing
+        self.pipTextColor = pipTextColor
+        self.pipBackgroundColor = pipBackgroundColor
+        self.pipReadingGuidePosition = pipReadingGuidePosition
         self.overlayAspectRatio = overlayAspectRatio
         self.pipReadingPosition = pipReadingPosition
         self.pipRotation = pipRotation
