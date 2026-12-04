@@ -151,6 +151,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         advanceClock()
         let line = playback.scriptTime * linesPerSecond
         let needsRedraw = newSettings.pipFontSize != settings.pipFontSize
+            || newSettings.pipLineSpacing != settings.pipLineSpacing
             || newSettings.overlayAspectRatio != settings.overlayAspectRatio
             || newSettings.pipReadingPosition != settings.pipReadingPosition
             || newSettings.cueColor != settings.cueColor
@@ -1242,7 +1243,8 @@ private final class TeleprompterOverlayRenderer {
         let viewportHeight = logicalSize.height - (6 + ceil(timerFont.lineHeight) + 6) - 8
         let script = TeleprompterTextLayout.attributedString(
             text: text, fontSize: CGFloat(settings.pipFontSize), cueColor: settings.cueColor, isDarkMode: isDarkMode,
-            alignment: settings.textAlignment, maxImageHeight: floor(viewportHeight * 0.8)
+            alignment: settings.textAlignment, lineSpacing: settings.pipLineSpacing,
+            maxImageHeight: floor(viewportHeight * 0.8)
         )
         textStorage = NSTextStorage(attributedString: script)
         anchorPositions = TeleprompterTextLayout.anchorPositions(in: script)

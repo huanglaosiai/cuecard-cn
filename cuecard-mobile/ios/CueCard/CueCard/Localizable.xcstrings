@@ -25494,6 +25494,36 @@
           }
         }
       }
+    },
+    "Taller 10:7": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加高（10:7）"
+          }
+        }
+      }
+    },
+    "Floating Window Line Spacing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "悬浮窗口行距"
+          }
+        }
+      }
+    },
+    "Space between lines in the floating window.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整悬浮窗口中文字行之间的距离。"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

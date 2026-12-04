@@ -98,6 +98,7 @@ private enum LegacyFontSizePreset: String, Codable {
 enum OverlayAspectRatio: String, Codable, CaseIterable {
     case ratio16x9 = "16:9"
     case ratio4x3 = "4:3"
+    case ratio10x7 = "10:7"
     case ratio1x1 = "1:1"
 
     var ratio: CGFloat {
@@ -106,6 +107,8 @@ enum OverlayAspectRatio: String, Codable, CaseIterable {
             return 16.0 / 9.0
         case .ratio4x3:
             return 4.0 / 3.0
+        case .ratio10x7:
+            return 10.0 / 7.0
         case .ratio1x1:
             return 1.0
         }
@@ -117,6 +120,7 @@ enum OverlayAspectRatio: String, Codable, CaseIterable {
         switch self {
         case .ratio16x9: return String(localized: "Rectangle 16:9")
         case .ratio4x3: return String(localized: "Rectangle 4:3")
+        case .ratio10x7: return String(localized: "Taller 10:7")
         case .ratio1x1: return String(localized: "Square 1:1")
         }
     }
@@ -255,6 +259,8 @@ struct TeleprompterSettings: Codable, Equatable {
     var teleprompterLineSpacing: TeleprompterLineSpacing
     /// Text size in the floating prompter, in points of its 320-point-wide page.
     var pipFontSize: Int
+    /// Space between lines in the floating window, independent of the reader.
+    var pipLineSpacing: TeleprompterLineSpacing
     var overlayAspectRatio: OverlayAspectRatio
     /// Vertical anchor for the spoken line in the floating window.
     var pipReadingPosition: FloatingWindowReadingPosition
@@ -304,6 +310,7 @@ struct TeleprompterSettings: Codable, Equatable {
         fontSize: ScreenTextScale.scaled(28, by: ScreenTextScale.teleprompter),
         teleprompterLineSpacing: .standard,
         pipFontSize: 16,
+        pipLineSpacing: .standard,
         overlayAspectRatio: .ratio16x9,
         pipReadingPosition: .original,
         pipRotation: .auto,
@@ -432,6 +439,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case fontSize
         case teleprompterLineSpacing
         case pipFontSize
+        case pipLineSpacing
         case overlayAspectRatio
         case pipReadingPosition
         case pipRotation
@@ -465,6 +473,7 @@ struct TeleprompterSettings: Codable, Equatable {
         fontSize: Int,
         teleprompterLineSpacing: TeleprompterLineSpacing,
         pipFontSize: Int,
+        pipLineSpacing: TeleprompterLineSpacing,
         overlayAspectRatio: OverlayAspectRatio,
         pipReadingPosition: FloatingWindowReadingPosition,
         pipRotation: FloatingWindowRotation,
@@ -491,6 +500,7 @@ struct TeleprompterSettings: Codable, Equatable {
         self.fontSize = fontSize
         self.teleprompterLineSpacing = teleprompterLineSpacing
         self.pipFontSize = pipFontSize
+        self.pipLineSpacing = pipLineSpacing
         self.overlayAspectRatio = overlayAspectRatio
         self.pipReadingPosition = pipReadingPosition
         self.pipRotation = pipRotation
@@ -536,6 +546,8 @@ struct TeleprompterSettings: Codable, Equatable {
             pipFontSize = try container.decodeIfPresent(LegacyFontSizePreset.self, forKey: .pipFontSizePreset)?.pipFontSize
                 ?? TeleprompterSettings.default.pipFontSize
         }
+        pipLineSpacing = try container.decodeIfPresent(TeleprompterLineSpacing.self, forKey: .pipLineSpacing)
+            ?? TeleprompterSettings.default.pipLineSpacing
         overlayAspectRatio = try container.decodeIfPresent(OverlayAspectRatio.self, forKey: .overlayAspectRatio)
             ?? TeleprompterSettings.default.overlayAspectRatio
         pipReadingPosition = try container.decodeIfPresent(FloatingWindowReadingPosition.self, forKey: .pipReadingPosition)
@@ -597,6 +609,7 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(fontSize, forKey: .fontSize)
         try container.encode(teleprompterLineSpacing, forKey: .teleprompterLineSpacing)
         try container.encode(pipFontSize, forKey: .pipFontSize)
+        try container.encode(pipLineSpacing, forKey: .pipLineSpacing)
         try container.encode(overlayAspectRatio, forKey: .overlayAspectRatio)
         try container.encode(pipReadingPosition, forKey: .pipReadingPosition)
         try container.encode(pipRotation, forKey: .pipRotation)

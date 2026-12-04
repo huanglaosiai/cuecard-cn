@@ -93,6 +93,14 @@ struct SettingsView: View {
 
             AspectRatioPicker(selection: $settingsService.settings.overlayAspectRatio.loggingClicks("settings_floating_layout", screen: Self.screen))
 
+            Picker(selection: $settingsService.settings.pipLineSpacing.loggingClicks("settings_floating_line_spacing", screen: Self.screen)) {
+                Text("Compact").tag(TeleprompterLineSpacing.compact)
+                Text("Default").tag(TeleprompterLineSpacing.standard)
+                Text("Spacious").tag(TeleprompterLineSpacing.spacious)
+            } label: {
+                SettingLabel("Floating Window Line Spacing", detail: "Space between lines in the floating window.")
+            }
+
             Picker(selection: $settingsService.settings.pipReadingPosition.loggingClicks("settings_floating_reading_position", screen: Self.screen)) {
                 Text("Original (Voice Follow)").tag(FloatingWindowReadingPosition.original)
                 Text("Top").tag(FloatingWindowReadingPosition.top)
